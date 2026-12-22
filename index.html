@@ -208,12 +208,8 @@ textarea {
     <h2>1. Sections</h2>
     <div class="row" style="margin-bottom:12px">
         <label for="groupSize">Sections per group:</label>
-        <select id="groupSize">
-            <option value="2">2</option>
-            <option value="3" selected>3</option>
-            <option value="4">4</option>
-            <option value="5">5</option>
-            <option value="6">6</option>
+        <select id="groupSize" disabled>
+            <option value="4" selected>4</option>
         </select>
     </div>
     <div id="chapterList"></div>
@@ -353,7 +349,7 @@ const GROUP_SIZE_KEY = "story_chapter_manager_translation_groups_v2_group_size";
 
 let chapters = [];
 let selectedGroupIndex = 0;
-let groupSize = 3;
+let groupSize = 4;
 let originalDrafts = {};
 let rewrittenDrafts = {};
 
@@ -1044,9 +1040,8 @@ function loadData() {
         }
     }
 
-    const savedGroupSize = Number(localStorage.getItem(GROUP_SIZE_KEY));
-    if (savedGroupSize >= 2 && savedGroupSize <= 6) groupSize = savedGroupSize;
-    document.getElementById("groupSize").value = String(groupSize);
+    groupSize = 4;
+    document.getElementById("groupSize").value = "4";
 
     const savedGroupIndex = Number(localStorage.getItem(SELECTED_GROUP_KEY));
     if (Number.isInteger(savedGroupIndex) && savedGroupIndex >= 0) selectedGroupIndex = savedGroupIndex;
@@ -1056,13 +1051,9 @@ function loadData() {
     render();
 }
 
-document.getElementById("groupSize").addEventListener("change", event => {
-    materializeDraftsBeforeRegrouping();
-    groupSize = Number(event.target.value);
-    reassignRewrittenBlobs();
-    selectedGroupIndex = 0;
-    saveData();
-    render();
+document.getElementById("groupSize").addEventListener("change", () => {
+    groupSize = 4;
+    document.getElementById("groupSize").value = "4";
 });
 
 document.getElementById("characterSelect").addEventListener("change", () => {
