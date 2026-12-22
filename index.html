@@ -484,26 +484,41 @@ function getAllText(version) {
     return output;
 }
 
+// Rewritten text is opaque: ### inside it is NOT used for structure.
+// Only Original is split by ### (on import / regroup).
+let pendingRewrittenBlobs = null;
+
 function materializeDraftsBeforeRegrouping() {
     const oldGroups = getGroups();
+    // Keep each group's rewritten text as-is (do not parse by ###).
+    pendingRewrittenBlobs = oldGroups.map(group => getGroupRewrittenText(group));
+
     const parsedOriginal = parseText(getAllText("original"));
-    const originalSections = parsedOriginal.filter(chapter => !chapter.isIntro);
-
-    let sectionIndex = 0;
-    oldGroups.forEach(group => {
-        const rewrittenText = getGroupRewrittenText(group);
-        const rewrittenSections = parseText(rewrittenText).filter(chapter => !chapter.isIntro);
-        group.forEach((oldChapter, localIndex) => {
-            if (originalSections[sectionIndex]) {
-                originalSections[sectionIndex].rewrittenText = rewrittenSections[localIndex]?.text || "";
-            }
-            sectionIndex++;
-        });
-    });
-
     chapters = parsedOriginal;
     originalDrafts = {};
     rewrittenDrafts = {};
+}
+
+function reassignRewrittenBlobs() {
+    if (!pendingRewrittenBlobs) return;
+    const blobs = pendingRewrittenBlobs;
+    pendingRewrittenBlobs = null;
+
+    const newGroups = getGroups();
+    if (!newGroups.length) return;
+
+    if (blobs.length <= newGroups.length) {
+        blobs.forEach((blob, i) => {
+            rewrittenDrafts[getGroupKey(newGroups[i])] = blob || "";
+        });
+    } else {
+        // More old groups than new groups: 1:1 for the first n-1, join the rest into the last.
+        for (let i = 0; i < newGroups.length - 1; i++) {
+            rewrittenDrafts[getGroupKey(newGroups[i])] = blobs[i] || "";
+        }
+        rewrittenDrafts[getGroupKey(newGroups[newGroups.length - 1])] =
+            blobs.slice(newGroups.length - 1).join("");
+    }
 }
 
 function saveData() {
@@ -1044,6 +1059,7 @@ function loadData() {
 document.getElementById("groupSize").addEventListener("change", event => {
     materializeDraftsBeforeRegrouping();
     groupSize = Number(event.target.value);
+    reassignRewrittenBlobs();
     selectedGroupIndex = 0;
     saveData();
     render();
